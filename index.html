@@ -1,0 +1,170 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>The Last Voicemail</title>
+<style>
+  *{box-sizing:border-box}
+  html,body{margin:0;height:100%;background:#06070a;color:#efe6d2;
+    font-family:"Courier New",Courier,monospace;overflow:hidden;overscroll-behavior:none}
+  #stage{position:fixed;inset:0;display:grid;place-items:center;background:#040507}
+  #frame{position:relative;width:100vw;height:100vh;height:100dvh;overflow:hidden;
+    background:radial-gradient(circle at 50% 45%,#10121a,#040507 78%)}
+  canvas{display:block;width:100%;height:100%;object-fit:contain;image-rendering:pixelated;
+    background:#040507;touch-action:none}
+
+  /* ---------- overlays ---------- */
+  #pauseBtn{position:fixed;top:10px;right:12px;z-index:19;width:34px;height:34px;padding:0;border-radius:50%;
+    font-size:13px;letter-spacing:0;background:rgba(20,23,32,.55);border:1px solid rgba(201,169,122,.3);
+    color:#e8dcc4;opacity:.7}
+  #pauseBtn:hover{opacity:1}
+  .overlay{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;
+    text-align:center;padding:4% 6%;z-index:20;
+    background:radial-gradient(circle at 50% 45%,rgba(8,10,16,.56),rgba(3,4,7,.94) 82%)}
+  .hidden{display:none !important}
+  .eyebrow{font-size:clamp(8px,1.5vw,11px);letter-spacing:.32em;color:#c9a97a;text-transform:uppercase;opacity:.85}
+  h1{font-family:Georgia,"Times New Roman",serif;font-weight:400;letter-spacing:.03em;
+    font-size:clamp(26px,6.2vw,60px);line-height:1.02;margin:.35em 0 .1em;color:#f4ecdc;
+    text-shadow:0 0 30px rgba(224,180,122,.18)}
+  h2{font-family:Georgia,serif;font-weight:400;letter-spacing:.04em;font-size:clamp(18px,3.4vw,30px);margin:0 0 .3em}
+  .sub{font-size:clamp(9px,1.6vw,12px);letter-spacing:.18em;color:#9d9484;margin-top:.4em}
+  .menu{display:flex;flex-direction:column;gap:9px;margin-top:clamp(14px,3vh,30px);width:min(280px,72%)}
+  button{font-family:inherit;font-size:clamp(10px,1.7vw,13px);letter-spacing:.18em;text-transform:uppercase;
+    color:#e8dcc4;background:rgba(20,23,32,.6);border:1px solid rgba(201,169,122,.35);
+    padding:11px 14px;cursor:pointer;transition:.18s}
+  button:hover,button:focus-visible{background:rgba(201,169,122,.16);border-color:rgba(224,180,122,.8);color:#fff3dd;outline:none}
+  button:disabled{opacity:.32;cursor:not-allowed}
+  .hint{position:absolute;bottom:4%;font-size:clamp(8px,1.3vw,10px);letter-spacing:.2em;color:#7d7668;text-transform:uppercase}
+  .panel{width:min(420px,92%);background:rgba(12,14,20,.92);border:1px solid rgba(201,169,122,.28);
+    padding:clamp(16px,3vw,28px);display:flex;flex-direction:column;align-items:center;gap:10px}
+  .panel p{font-size:clamp(9px,1.5vw,12px);line-height:1.7;color:#c8bfae;margin:.2em 0}
+  .code{font-family:"Courier New",monospace;font-size:clamp(26px,6vw,44px);letter-spacing:.3em;color:#e6bd80;
+    border:1px dashed rgba(201,169,122,.4);padding:6px 14px 6px 20px;margin:4px 0}
+  .row{display:flex;gap:8px;align-items:center;justify-content:center;flex-wrap:wrap;width:100%}
+  input{font-family:inherit;font-size:clamp(16px,4vw,26px);letter-spacing:.3em;text-align:center;width:150px;
+    background:#0b0d13;border:1px solid rgba(201,169,122,.4);color:#f0e2c6;padding:8px 6px;outline:none}
+  .msg{min-height:1.2em;color:#d98a76;font-size:clamp(8px,1.4vw,11px)}
+  .keys{display:grid;grid-template-columns:auto auto;gap:6px 18px;font-size:clamp(9px,1.5vw,12px);
+    color:#c8bfae;text-align:left;margin:6px 0 4px}
+  .keys b{color:#e6bd80;font-weight:400}
+  .credits-list{font-size:clamp(8px,1.45vw,11px);line-height:2;color:#a89e8c;letter-spacing:.12em;text-transform:uppercase;margin-top:6px}
+  .credits-list span{color:#e6bd80}
+
+  /* ---------- touch controls ---------- */
+  #touch{position:fixed;inset:0;z-index:18;pointer-events:none;transition:opacity .2s}
+  #touch.dim{opacity:.16}
+  #touch.dim #stick,#touch.dim #buttons{pointer-events:none}
+  #stick{position:absolute;left:4%;bottom:5%;width:min(21vw,124px);aspect-ratio:1;
+    border-radius:50%;background:rgba(20,24,32,.34);border:1px solid rgba(201,169,122,.28);
+    pointer-events:auto;touch-action:none;display:grid;place-items:center}
+  #knob{width:44%;height:44%;border-radius:50%;background:rgba(224,180,122,.38);
+    border:1px solid rgba(224,180,122,.7);transition:transform .04s linear}
+  #buttons{position:absolute;right:4%;bottom:5%;display:flex;flex-direction:column;align-items:center;gap:10px;pointer-events:auto}
+  .tbtn{width:clamp(56px,11vw,74px);aspect-ratio:1;border-radius:50%;font-size:clamp(14px,3vw,20px);
+    background:rgba(201,169,122,.2);border:1px solid rgba(224,180,122,.6);color:#f4e6c8;padding:0;
+    pointer-events:auto;touch-action:none;letter-spacing:0}
+  .tbtn.small{width:clamp(38px,7.5vw,48px);font-size:clamp(10px,2vw,13px);opacity:.8}
+  #rotate{display:none;position:fixed;top:0;left:0;right:0;z-index:19;padding:7px 10px;
+    text-align:center;font-size:10px;letter-spacing:.16em;text-transform:uppercase;
+    color:#c9a97a;background:rgba(6,7,10,.85);border-bottom:1px solid rgba(201,169,122,.2)}
+  @media (orientation:portrait) and (max-width:900px){ #rotate{display:block} }
+</style>
+</head>
+<body>
+<div id="stage">
+  <div id="frame">
+    <canvas id="game" width="480" height="270"></canvas>
+
+    <button id="pauseBtn" class="hidden" aria-label="Pause">II</button>
+    <div id="rotate">Rotate your phone for a bigger picture</div>
+
+    <div id="touch" class="hidden">
+      <div id="stick"><div id="knob"></div></div>
+      <div id="buttons">
+        <button id="btnPause" class="tbtn small">II</button>
+        <button id="btnE" class="tbtn">E</button>
+      </div>
+    </div>
+
+    <div id="title" class="overlay">
+      <div class="eyebrow">A short story about what we keep</div>
+      <h1>The Last<br>Voicemail</h1>
+      <div class="sub">December 14 &nbsp;·&nbsp; 6:42 PM</div>
+      <div class="menu">
+        <button id="btnNew">New Game</button>
+        <button id="btnContinue">Continue</button>
+        <button id="btnHow">How to Play</button>
+      </div>
+      <div class="hint">Headphones recommended</div>
+    </div>
+
+    <div id="pause" class="overlay hidden">
+      <h2>Paused</h2>
+      <div class="sub">Take your time.</div>
+      <div class="menu">
+        <button id="btnResume">Resume</button>
+        <button id="btnSave">Save Game</button>
+        <button id="btnLoad">Load Game</button>
+        <button id="btnMute">Sound: On</button>
+        <button id="btnQuit">Main Menu</button>
+      </div>
+    </div>
+
+    <div id="modal" class="overlay hidden">
+      <div class="panel">
+        <h2 id="modalTitle">Save Game</h2>
+        <p id="modalText"></p>
+        <div id="codeDisplay" class="code">0000</div>
+        <div id="loadRow" class="row hidden">
+          <input id="codeInput" inputmode="numeric" maxlength="4" placeholder="0000" autocomplete="off">
+          <button id="btnDoLoad">Load</button>
+        </div>
+        <p id="modalMsg" class="msg"></p>
+        <button id="btnCloseModal">Back</button>
+      </div>
+    </div>
+
+    <div id="how" class="overlay hidden">
+      <div class="panel">
+        <h2>How to Play</h2>
+        <p>Walk through the house and the old neighborhood. Stand near something and interact to look at it.</p>
+        <div class="keys">
+          <b>W A S D / Arrows</b><span>Walk</span>
+          <b>E / Space / Enter</b><span>Interact · advance text</span>
+          <b>Esc / P</b><span>Pause, save and load</span>
+          <b>Touch</b><span>Joystick + E button</span>
+        </div>
+        <p>Your save code is four digits. Write it down, or keep it on this device.</p>
+        <button id="btnCloseHow">Back</button>
+      </div>
+    </div>
+
+    <div id="credits" class="overlay hidden">
+      <div class="eyebrow">Thank you for playing</div>
+      <h1>The Last<br>Voicemail</h1>
+      <div class="credits-list">
+        Story &amp; Design &nbsp;<span>You</span><br>
+        Direction &nbsp;<span>Buffy</span><br>
+        Pixel Art &amp; Code &nbsp;<span>Buffy</span><br>
+        Sound &amp; Ambience &nbsp;<span>Buffy</span>
+      </div>
+      <div class="sub" style="max-width:440px;line-height:1.9">
+        Some voices never really leave us.
+      </div>
+      <div class="menu">
+        <button id="btnPlayAgain">Play Again</button>
+        <button id="btnToTitle">Main Menu</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script src="js/engine.js"></script>
+<script src="js/art.js"></script>
+<script src="js/rooms-outdoor.js"></script>
+<script src="js/rooms-indoor.js"></script>
+<script src="js/story.js"></script>
+<script src="js/main.js"></script>
+</body>
+</html>
