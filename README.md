@@ -28,11 +28,12 @@ screen) to return to that point in the story.
 ## Contents
 
 ```
-index.html          the game page
-js/engine.js        loop, input, audio, dialogue, camera
-js/art.js           pixel art: characters, furniture, buildings
-js/rooms-outdoor.js yard, neighbourhood, swing memories, ending walk
-js/rooms-indoor.js  house, birthday memory, bedrooms, morning
-js/story.js         story beats, checkpoints, save codes
-js/main.js          menus, pause, save/load UI, touch controls
+index.html           the game page
+js/engine.js         loop, input, audio, dialogue, camera
+js/art.js            pixel art: characters, furniture, buildings
+js/rooms-outdoor.js  yard, neighbourhood, swing memories, ending walk
+js/rooms-indoor.js   house, birthday memory, morning
+js/rooms-upstairs.js old bedroom, argument memory, Mom's room
+js/story.js          story beats, checkpoints, save codes
+js/main.js           menus, pause, save/load UI, touch controls
 ```
